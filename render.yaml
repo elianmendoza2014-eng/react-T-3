@@ -1,0 +1,35 @@
+# Render Blueprint — El Anaquel (Librería de Segunda Mano)
+# Despliega automáticamente la API en Node.js + Express y la base de datos PostgreSQL.
+
+databases:
+  - name: libreria-segunda-mano-db
+    databaseName: libreria_segunda_mano
+    user: libreria_user
+    plan: free
+
+services:
+  - type: web
+    name: libreria-segunda-mano-api
+    runtime: node
+    plan: free
+    rootDir: libreria-segunda-mano/src/backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: AUTO_INICIALIZAR_DB
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: libreria-segunda-mano-db
+          property: connectionString
+      - key: JWT_SECRETO
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
