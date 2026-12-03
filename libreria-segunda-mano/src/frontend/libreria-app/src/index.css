@@ -1,0 +1,16 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #f7f5f0;
+  color: #2c2a29;
+  scroll-behavior: smooth;
+}
+
+.precio-tabular {
+  font-variant-numeric: tabular-nums;
+}
