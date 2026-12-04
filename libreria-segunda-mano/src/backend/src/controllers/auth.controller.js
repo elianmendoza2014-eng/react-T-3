@@ -3,11 +3,11 @@ import jwt from "jsonwebtoken";
 import { pool } from "../config/db.js";
 import { validarContrasena, validarCorreo } from "../utils/validaciones.js";
 
-const registrarIntento = async (idUsuario, nombre, exito) => {
+const registrarIntento = async (idUser, nombre, exito) => {
   try {
     await pool.query(
-      "INSERT INTO login_log (id_usuario, intento_nombre, exito) VALUES ($1, $2, $3)",
-      [idUsuario, nombre.slice(0, 100), exito]
+      "INSERT INTO login_log (id_user, name_attempt, success) VALUES ($1, $2, $3)",
+      [idUser, nombre.slice(0, 100), exito]
     );
   } catch (error) {
     console.error("No se pudo guardar el registro de acceso:", error.message);
@@ -16,9 +16,9 @@ const registrarIntento = async (idUsuario, nombre, exito) => {
 
 const emitirSesion = (usuarioDb) => {
   const payload = {
-    id: usuarioDb.id_usuario,
-    usuario: usuarioDb.nombre_usuario,
-    correo: usuarioDb.correo,
+    id: usuarioDb.id_user,
+    usuario: usuarioDb.name_user,
+    correo: usuarioDb.email,
     rol: usuarioDb.name_rol,
   };
   const token = jwt.sign(payload, process.env.JWT_SECRETO, { expiresIn: "4h" });
@@ -41,26 +41,26 @@ export const iniciarSesion = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT u.id_usuario, u.nombre_usuario, u.correo, u.contrasena, u.activo, r.name_rol
-       FROM usuarios u
+      `SELECT u.id_user, u.name_user, u.email, u.password, u.active, r.name_rol
+       FROM users u
        JOIN rol r ON r.id_rol = u.id_rol
-       WHERE LOWER(u.nombre_usuario) = LOWER($1) OR LOWER(u.correo) = LOWER($1)`,
+       WHERE LOWER(u.name_user) = LOWER($1) OR LOWER(u.email) = LOWER($1)`,
       [identificador]
     );
     const encontrado = rows[0];
-    const valido = encontrado && (await bcrypt.compare(contrasena, encontrado.contrasena));
+    const valido = encontrado && (await bcrypt.compare(contrasena, encontrado.password));
 
     if (!valido) {
-      await registrarIntento(encontrado?.id_usuario ?? null, identificador, false);
+      await registrarIntento(encontrado?.id_user ?? null, identificador, false);
       return res.status(401).json({ mensaje: "Usuario o contraseña incorrectos" });
     }
 
-    if (!encontrado.activo) {
-      await registrarIntento(encontrado.id_usuario, identificador, false);
+    if (!encontrado.active) {
+      await registrarIntento(encontrado.id_user, identificador, false);
       return res.status(403).json({ mensaje: "Tu cuenta se encuentra desactivada" });
     }
 
-    await registrarIntento(encontrado.id_usuario, identificador, true);
+    await registrarIntento(encontrado.id_user, identificador, true);
     res.json(emitirSesion(encontrado));
   } catch (error) {
     console.error(error);
@@ -90,7 +90,7 @@ export const registrarUsuario = async (req, res) => {
 
   try {
     const existente = await pool.query(
-      "SELECT id_usuario FROM usuarios WHERE LOWER(nombre_usuario) = LOWER($1) OR LOWER(correo) = LOWER($2)",
+      "SELECT id_user FROM users WHERE LOWER(name_user) = LOWER($1) OR LOWER(email) = LOWER($2)",
       [nombreLimpio, correoLimpio]
     );
     if (existente.rows.length > 0) {
@@ -99,13 +99,13 @@ export const registrarUsuario = async (req, res) => {
 
     const hash = await bcrypt.hash(contrasena, 10);
     const { rows } = await pool.query(
-      `INSERT INTO usuarios (nombre_usuario, correo, contrasena, id_rol)
-       VALUES ($1, $2, $3, (SELECT id_rol FROM rol WHERE name_rol = 'usuario'))
-       RETURNING id_usuario, nombre_usuario, correo`,
+      `INSERT INTO users (name_user, email, password, id_rol)
+       VALUES ($1, $2, $3, (SELECT id_rol FROM rol WHERE name_rol = 'cliente'))
+       RETURNING id_user, name_user, email`,
       [nombreLimpio, correoLimpio, hash]
     );
 
-    const nuevo = { ...rows[0], name_rol: "usuario" };
+    const nuevo = { ...rows[0], name_rol: "cliente" };
     res.status(201).json(emitirSesion(nuevo));
   } catch (error) {
     console.error(error);
@@ -132,19 +132,21 @@ export const recuperarContrasena = async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT id_usuario FROM usuarios
-       WHERE LOWER(nombre_usuario) = LOWER($1) AND LOWER(correo) = LOWER($2)`,
+      `SELECT id_user FROM users
+       WHERE LOWER(name_user) = LOWER($1) AND LOWER(email) = LOWER($2)`,
       [usuario.trim(), correo.trim().toLowerCase()]
     );
 
     if (rows.length === 0) {
-      return res.status(404).json({ mensaje: "No encontramos una cuenta que coincida con ese usuario y correo" });
+      return res
+        .status(404)
+        .json({ mensaje: "No encontramos una cuenta que coincida con ese usuario y correo" });
     }
 
     const hash = await bcrypt.hash(nuevaContrasena, 10);
-    await pool.query("UPDATE usuarios SET contrasena = $1 WHERE id_usuario = $2", [
+    await pool.query("UPDATE users SET password = $1 WHERE id_user = $2", [
       hash,
-      rows[0].id_usuario,
+      rows[0].id_user,
     ]);
 
     res.json({ mensaje: "Contraseña actualizada correctamente. Ya puedes iniciar sesión." });

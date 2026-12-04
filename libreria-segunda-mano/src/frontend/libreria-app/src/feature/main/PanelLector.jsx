@@ -43,7 +43,7 @@ export default function PanelLector() {
         titulo={`Hola, ${usuarioActual.usuario}`}
         subtitulo="Consulta tus reservas confirmadas y descubre nuevas ediciones de segunda mano."
         icono={<MenuBookOutlinedIcon sx={{ fontSize: 56 }} />}
-        etiqueta="LECTOR REGISTRADO"
+        etiqueta="CLIENTE REGISTRADO"
         color="secondary"
       />
 
@@ -81,7 +81,7 @@ export default function PanelLector() {
             <Typography variant="body2" color="text.secondary">
               {usuarioActual.correo}
             </Typography>
-            <Chip label="Miembro lector" color="secondary" variant="outlined" size="small" />
+            <Chip label="Cliente" color="secondary" variant="outlined" size="small" />
             <Divider flexItem sx={{ my: 1.5 }} />
             <ButtonUsage texto="Explorar catálogo" tamano="medium" completo component={Link} to="/catalogo" />
             <ButtonUsage

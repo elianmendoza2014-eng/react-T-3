@@ -9,19 +9,19 @@ try {
   for (const u of usuariosIniciales) {
     const hash = await bcrypt.hash(u.contrasena, 10);
     await pool.query(
-      `INSERT INTO usuarios (nombre_usuario, correo, contrasena, id_rol)
+      `INSERT INTO users (name_user, email, password, id_rol)
        VALUES ($1, $2, $3, (SELECT id_rol FROM rol WHERE name_rol = $4))
-       ON CONFLICT (nombre_usuario) DO UPDATE
-       SET correo = EXCLUDED.correo, contrasena = EXCLUDED.contrasena, id_rol = EXCLUDED.id_rol`,
+       ON CONFLICT (name_user) DO UPDATE
+       SET email = EXCLUDED.email, password = EXCLUDED.password, id_rol = EXCLUDED.id_rol`,
       [u.nombre, u.correo, hash, u.rol]
     );
     console.log(`Usuario listo: ${u.nombre} (${u.rol}) - ${u.correo}`);
   }
 
   const { rows: adminRows } = await pool.query(
-    "SELECT id_usuario FROM usuarios WHERE nombre_usuario = 'librero'"
+    "SELECT id_user FROM users WHERE name_user = 'librero'"
   );
-  const idLibrero = adminRows[0]?.id_usuario ?? null;
+  const idLibrero = adminRows[0]?.id_user ?? null;
 
   for (const libro of librosIniciales) {
     await pool.query(

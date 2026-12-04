@@ -13,7 +13,7 @@ const RAIZ_BACKEND = path.resolve(__dirname, "../..");
 const urlConexion = (process.env.DATABASE_URL ?? "sqlite:./db/libreria.sqlite").trim();
 const usarPostgres = urlConexion.startsWith("postgres://") || urlConexion.startsWith("postgresql://");
 
-const CAMPOS_BOOLEANOS = new Set(["activo", "es_ejemplar_unico", "exito"]);
+const CAMPOS_BOOLEANOS = new Set(["active", "activo", "es_ejemplar_unico", "success", "exito"]);
 
 const normalizarParametroSqlite = (valor) => {
   if (valor === undefined) return null;
@@ -55,14 +55,14 @@ CREATE TABLE IF NOT EXISTS rol (
   description_rol TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS usuarios (
-  id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre_usuario TEXT NOT NULL UNIQUE,
-  correo TEXT NOT NULL UNIQUE,
-  contrasena TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS users (
+  id_user INTEGER PRIMARY KEY AUTOINCREMENT,
+  name_user TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,
   id_rol INTEGER NOT NULL REFERENCES rol (id_rol),
-  activo INTEGER NOT NULL DEFAULT 1,
-  creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS libros (
@@ -90,14 +90,14 @@ CREATE TABLE IF NOT EXISTS libros (
   es_ejemplar_unico INTEGER NOT NULL DEFAULT 1,
   color_portada TEXT NOT NULL DEFAULT '#2D4A3E',
   imagen_url TEXT,
-  creado_por INTEGER REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  creado_por INTEGER REFERENCES users (id_user) ON DELETE SET NULL,
   creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS pedidos (
   id_pedido INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo_pedido TEXT NOT NULL UNIQUE,
-  id_usuario INTEGER REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  id_user INTEGER REFERENCES users (id_user) ON DELETE SET NULL,
   nombre_cliente TEXT NOT NULL,
   correo_cliente TEXT NOT NULL,
   direccion_envio TEXT NOT NULL,
@@ -121,23 +121,23 @@ CREATE TABLE IF NOT EXISTS pedido_detalles (
 
 CREATE TABLE IF NOT EXISTS login_log (
   id_log INTEGER PRIMARY KEY AUTOINCREMENT,
-  id_usuario INTEGER REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
-  intento_nombre TEXT NOT NULL,
-  exito INTEGER NOT NULL,
-  intentado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  id_user INTEGER REFERENCES users (id_user) ON DELETE SET NULL,
+  name_attempt TEXT NOT NULL,
+  success INTEGER NOT NULL,
+  attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_usuarios_rol ON usuarios (id_rol);
+CREATE INDEX IF NOT EXISTS idx_users_rol ON users (id_rol);
 CREATE INDEX IF NOT EXISTS idx_libros_genero ON libros (genero);
 CREATE INDEX IF NOT EXISTS idx_libros_estado ON libros (estado_conservacion);
 CREATE INDEX IF NOT EXISTS idx_libros_precio ON libros (precio_usado);
-CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON pedidos (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_pedidos_user ON pedidos (id_user);
 CREATE INDEX IF NOT EXISTS idx_pedido_detalles_pedido ON pedido_detalles (id_pedido);
-CREATE INDEX IF NOT EXISTS idx_login_log_usuario ON login_log (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_login_log_user ON login_log (id_user);
 
 INSERT OR IGNORE INTO rol (name_rol, description_rol) VALUES
-  ('admin', 'Librero administrador: publica, edita y retira ejemplares usados y gestiona pedidos'),
-  ('usuario', 'Lector registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos');
+  ('admin', 'Administrador / Librero: gestiona inventario de libros usados, pedidos y usuarios'),
+  ('cliente', 'Cliente registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos');
 `;
 
 const ESQUEMA_POSTGRES = `
@@ -147,14 +147,14 @@ CREATE TABLE IF NOT EXISTS rol (
   description_rol VARCHAR(200) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS usuarios (
-  id_usuario SERIAL PRIMARY KEY,
-  nombre_usuario VARCHAR(100) NOT NULL UNIQUE,
-  correo VARCHAR(120) NOT NULL UNIQUE,
-  contrasena VARCHAR(255) NOT NULL,
+CREATE TABLE IF NOT EXISTS users (
+  id_user SERIAL PRIMARY KEY,
+  name_user VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
   id_rol INT NOT NULL REFERENCES rol (id_rol),
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS libros (
@@ -182,14 +182,14 @@ CREATE TABLE IF NOT EXISTS libros (
   es_ejemplar_unico BOOLEAN NOT NULL DEFAULT TRUE,
   color_portada VARCHAR(20) NOT NULL DEFAULT '#2D4A3E',
   imagen_url VARCHAR(500),
-  creado_por INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  creado_por INT REFERENCES users (id_user) ON DELETE SET NULL,
   creado_en TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS pedidos (
   id_pedido SERIAL PRIMARY KEY,
   codigo_pedido VARCHAR(30) NOT NULL UNIQUE,
-  id_usuario INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  id_user INT REFERENCES users (id_user) ON DELETE SET NULL,
   nombre_cliente VARCHAR(120) NOT NULL,
   correo_cliente VARCHAR(120) NOT NULL,
   direccion_envio VARCHAR(255) NOT NULL,
@@ -213,23 +213,23 @@ CREATE TABLE IF NOT EXISTS pedido_detalles (
 
 CREATE TABLE IF NOT EXISTS login_log (
   id_log SERIAL PRIMARY KEY,
-  id_usuario INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
-  intento_nombre VARCHAR(100) NOT NULL,
-  exito BOOLEAN NOT NULL,
-  intentado_en TIMESTAMP NOT NULL DEFAULT NOW()
+  id_user INT REFERENCES users (id_user) ON DELETE SET NULL,
+  name_attempt VARCHAR(100) NOT NULL,
+  success BOOLEAN NOT NULL,
+  attempted_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_usuarios_rol ON usuarios (id_rol);
+CREATE INDEX IF NOT EXISTS idx_users_rol ON users (id_rol);
 CREATE INDEX IF NOT EXISTS idx_libros_genero ON libros (genero);
 CREATE INDEX IF NOT EXISTS idx_libros_estado ON libros (estado_conservacion);
 CREATE INDEX IF NOT EXISTS idx_libros_precio ON libros (precio_usado);
-CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON pedidos (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_pedidos_user ON pedidos (id_user);
 CREATE INDEX IF NOT EXISTS idx_pedido_detalles_pedido ON pedido_detalles (id_pedido);
-CREATE INDEX IF NOT EXISTS idx_login_log_usuario ON login_log (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_login_log_user ON login_log (id_user);
 
 INSERT INTO rol (name_rol, description_rol) VALUES
-  ('admin', 'Librero administrador: publica, edita y retira ejemplares usados y gestiona pedidos'),
-  ('usuario', 'Lector registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos')
+  ('admin', 'Administrador / Librero: gestiona inventario de libros usados, pedidos y usuarios'),
+  ('cliente', 'Cliente registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos')
 ON CONFLICT (name_rol) DO NOTHING;
 `;
 
@@ -296,26 +296,26 @@ export const inicializarBaseDeDatos = async () => {
     await pool.query(ESQUEMA_POSTGRES);
   }
 
-  const { rows: conteoUsuarios } = await pool.query("SELECT COUNT(*) AS total FROM usuarios");
+  const { rows: conteoUsuarios } = await pool.query("SELECT COUNT(*) AS total FROM users");
   if (Number(conteoUsuarios[0]?.total ?? 0) === 0) {
     for (const u of usuariosIniciales) {
       const hash = await bcrypt.hash(u.contrasena, 10);
       await pool.query(
-        `INSERT INTO usuarios (nombre_usuario, correo, contrasena, id_rol)
+        `INSERT INTO users (name_user, email, password, id_rol)
          VALUES ($1, $2, $3, (SELECT id_rol FROM rol WHERE name_rol = $4))
-         ON CONFLICT (nombre_usuario) DO NOTHING`,
+         ON CONFLICT (name_user) DO NOTHING`,
         [u.nombre, u.correo, hash, u.rol]
       );
     }
-    console.log("Usuarios iniciales sembrados automáticamente.");
+    console.log("Usuarios iniciales sembrados automáticamente (admin y cliente).");
   }
 
   const { rows: conteoLibros } = await pool.query("SELECT COUNT(*) AS total FROM libros");
   if (Number(conteoLibros[0]?.total ?? 0) === 0) {
     const { rows: adminRows } = await pool.query(
-      "SELECT id_usuario FROM usuarios WHERE nombre_usuario = 'librero'"
+      "SELECT id_user FROM users WHERE name_user = 'librero'"
     );
-    const idLibrero = adminRows[0]?.id_usuario ?? null;
+    const idLibrero = adminRows[0]?.id_user ?? null;
 
     for (const libro of librosIniciales) {
       await pool.query(

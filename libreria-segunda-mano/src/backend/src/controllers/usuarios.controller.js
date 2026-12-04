@@ -3,15 +3,15 @@ import { pool } from "../config/db.js";
 export const listarUsuarios = async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT u.id_usuario AS id,
-              u.nombre_usuario AS usuario,
-              u.correo AS correo,
+      `SELECT u.id_user AS id,
+              u.name_user AS usuario,
+              u.email AS correo,
               r.name_rol AS rol,
-              u.activo AS activo,
-              u.creado_en AS creado_en
-       FROM usuarios u
+              u.active AS activo,
+              u.created_at AS creado_en
+       FROM users u
        JOIN rol r ON r.id_rol = u.id_rol
-       ORDER BY u.id_usuario`
+       ORDER BY u.id_user`
     );
     res.json({ usuarios: rows });
   } catch (error) {

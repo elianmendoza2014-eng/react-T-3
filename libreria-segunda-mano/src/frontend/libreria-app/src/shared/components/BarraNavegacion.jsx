@@ -149,7 +149,7 @@ export default function BarraNavegacion() {
           {usuarioActual ? (
             <>
               <Chip
-                label={`${usuarioActual.usuario} · ${usuarioActual.rol === "admin" ? "Librero" : "Lector"}`}
+                label={`${usuarioActual.usuario} · ${usuarioActual.rol === "admin" ? "Admin" : "Cliente"}`}
                 size="small"
                 variant="outlined"
                 sx={{

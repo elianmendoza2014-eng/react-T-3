@@ -1,7 +1,7 @@
--- Esquema relacional PostgreSQL para "El Anaquel - Librería de Segunda Mano"
--- Compatible con PostgreSQL (Neon, Render, local)
+-- Esquema relacional PostgreSQL (Neon) para "El Anaquel - Librería de Segunda Mano"
+-- Tablas principales de autenticación: rol (admin, cliente) y users
 
-DROP TABLE IF EXISTS login_log, pedido_detalles, pedidos, libros, usuarios, rol CASCADE;
+DROP TABLE IF EXISTS login_log, pedido_detalles, pedidos, libros, users, usuarios, rol CASCADE;
 
 CREATE TABLE rol (
   id_rol SERIAL PRIMARY KEY,
@@ -9,14 +9,14 @@ CREATE TABLE rol (
   description_rol VARCHAR(200) NOT NULL
 );
 
-CREATE TABLE usuarios (
-  id_usuario SERIAL PRIMARY KEY,
-  nombre_usuario VARCHAR(100) NOT NULL UNIQUE,
-  correo VARCHAR(120) NOT NULL UNIQUE,
-  contrasena VARCHAR(255) NOT NULL,
+CREATE TABLE users (
+  id_user SERIAL PRIMARY KEY,
+  name_user VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
   id_rol INT NOT NULL REFERENCES rol (id_rol),
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE libros (
@@ -44,14 +44,14 @@ CREATE TABLE libros (
   es_ejemplar_unico BOOLEAN NOT NULL DEFAULT TRUE,
   color_portada VARCHAR(20) NOT NULL DEFAULT '#2D4A3E',
   imagen_url VARCHAR(500),
-  creado_por INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  creado_por INT REFERENCES users (id_user) ON DELETE SET NULL,
   creado_en TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE pedidos (
   id_pedido SERIAL PRIMARY KEY,
   codigo_pedido VARCHAR(30) NOT NULL UNIQUE,
-  id_usuario INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  id_user INT REFERENCES users (id_user) ON DELETE SET NULL,
   nombre_cliente VARCHAR(120) NOT NULL,
   correo_cliente VARCHAR(120) NOT NULL,
   direccion_envio VARCHAR(255) NOT NULL,
@@ -75,20 +75,20 @@ CREATE TABLE pedido_detalles (
 
 CREATE TABLE login_log (
   id_log SERIAL PRIMARY KEY,
-  id_usuario INT REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
-  intento_nombre VARCHAR(100) NOT NULL,
-  exito BOOLEAN NOT NULL,
-  intentado_en TIMESTAMP NOT NULL DEFAULT NOW()
+  id_user INT REFERENCES users (id_user) ON DELETE SET NULL,
+  name_attempt VARCHAR(100) NOT NULL,
+  success BOOLEAN NOT NULL,
+  attempted_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_usuarios_rol ON usuarios (id_rol);
+CREATE INDEX idx_users_rol ON users (id_rol);
 CREATE INDEX idx_libros_genero ON libros (genero);
 CREATE INDEX idx_libros_estado ON libros (estado_conservacion);
 CREATE INDEX idx_libros_precio ON libros (precio_usado);
-CREATE INDEX idx_pedidos_usuario ON pedidos (id_usuario);
+CREATE INDEX idx_pedidos_user ON pedidos (id_user);
 CREATE INDEX idx_pedido_detalles_pedido ON pedido_detalles (id_pedido);
-CREATE INDEX idx_login_log_usuario ON login_log (id_usuario);
+CREATE INDEX idx_login_log_user ON login_log (id_user);
 
 INSERT INTO rol (name_rol, description_rol) VALUES
-  ('admin', 'Librero administrador: publica, edita y retira ejemplares usados y gestiona pedidos'),
-  ('usuario', 'Lector registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos');
+  ('admin', 'Administrador / Librero: gestiona inventario de libros usados, pedidos y usuarios'),
+  ('cliente', 'Cliente registrado: explora el catálogo, reserva ejemplares y consulta sus pedidos');

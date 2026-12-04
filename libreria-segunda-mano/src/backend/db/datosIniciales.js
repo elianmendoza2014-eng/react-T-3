@@ -6,10 +6,10 @@ export const usuariosIniciales = [
     rol: "admin",
   },
   {
-    nombre: "lector",
-    correo: "lector@elanaquel.co",
-    contrasena: "lector123",
-    rol: "usuario",
+    nombre: "cliente",
+    correo: "cliente@elanaquel.co",
+    contrasena: "cliente123",
+    rol: "cliente",
   },
 ];
 

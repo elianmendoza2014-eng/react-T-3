@@ -33,7 +33,7 @@ export default function App() {
         <Route
           path="/principal"
           element={
-            <RutaProtegida rolesPermitidos={["admin", "usuario"]}>
+            <RutaProtegida rolesPermitidos={["admin", "cliente", "usuario"]}>
               <Principal />
             </RutaProtegida>
           }

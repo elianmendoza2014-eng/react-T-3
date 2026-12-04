@@ -489,7 +489,7 @@ export default function PanelLibrero() {
                         <TableCell>
                           <Chip
                             size="small"
-                            label={u.rol === "admin" ? "Librero (admin)" : "Lector"}
+                            label={u.rol === "admin" ? "Admin" : "Cliente"}
                             color={u.rol === "admin" ? "primary" : "secondary"}
                           />
                         </TableCell>

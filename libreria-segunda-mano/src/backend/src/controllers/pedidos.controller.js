@@ -93,7 +93,7 @@ export const crearPedido = async (req, res) => {
     const codigoPedido = generarCodigoPedido();
     const { rows: pedidoRows } = await cliente.query(
       `INSERT INTO pedidos (
-        codigo_pedido, id_usuario, nombre_cliente, correo_cliente,
+        codigo_pedido, id_user, nombre_cliente, correo_cliente,
         direccion_envio, metodo_entrega, total, ahorro_total, estado
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Confirmado')
       RETURNING *`,
@@ -152,7 +152,7 @@ export const listarPedidos = async (req, res) => {
     const { rows: pedidos } = esAdmin
       ? await pool.query("SELECT * FROM pedidos ORDER BY id_pedido DESC")
       : await pool.query(
-          "SELECT * FROM pedidos WHERE id_usuario = $1 OR LOWER(correo_cliente) = LOWER($2) ORDER BY id_pedido DESC",
+          "SELECT * FROM pedidos WHERE id_user = $1 OR LOWER(correo_cliente) = LOWER($2) ORDER BY id_pedido DESC",
           [req.usuario.id, req.usuario.correo ?? ""]
         );
 
